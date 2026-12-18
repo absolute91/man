@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: dorm-electricity
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /
+    autoDeployTrigger: commit
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_ALLOWED_HOSTS
+        value: "*"
+      - key: DJANGO_DATA_DIR
+        value: /var/data
+      - key: DJANGO_ADMIN_PASSWORD
+        sync: false
+      - key: WEB_CONCURRENCY
+        value: "1"

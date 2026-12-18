@@ -1,0 +1,58 @@
+{% extends base_template %}
+{% load i18n xadmin_tags electric_extras %}
+
+{% block bodyclass %}dashboard{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block nav_title %}
+  {% if icon %}<i class="{{icon}}"></i>{%endif%} {{ title }}
+{% endblock %}
+
+{% block nav_toggles %}
+{% include "xadmin/includes/toggle_menu.html" %}
+{% if has_add_widget_permission %}
+  <a title="{% trans "Add Widget" %}" href="{{ add_widget_url }}" class="navbar-toggle pull-right">
+    <i class="fa fa-plus"></i></a>
+{% endif %}
+{% endblock %}
+
+{% block nav_btns %}
+{% if has_add_widget_permission %}
+  <a title="{% trans "Add Widget" %}" href="{{ add_widget_url }}" class="btn btn-primary">
+    <i class="fa fa-plus"></i> <span>{% trans "Add Widget" %}</span></a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{% get_dashboard_stats as stats %}
+<div class="de-admin-dashboard">
+  <div class="de-admin-hero">
+    <div>
+      <h2>{{ brand.name|default:"明理公寓电费管理系统" }}</h2>
+      <p>{{ brand.slogan|default:"每一度电，都算得明明白白" }} · 统计周期：{{ stats.latest_cycle|default:"暂无账单" }}</p>
+    </div>
+    <div class="de-admin-actions">
+      <a class="btn btn-default" href="/">前台首页</a>
+      <a class="btn btn-info" href="/board/">查看数据大屏</a>
+    </div>
+  </div>
+  <div class="de-admin-kpis">
+    <div class="de-kpi"><span>本月用电量</span><strong>{{ stats.total_usage|floatformat:1 }} 度</strong><small>{{ stats.bill_count }} 张账单</small></div>
+    <div class="de-kpi"><span>本月应缴电费</span><strong>¥{{ stats.total_amount|floatformat:2 }}</strong><small>未缴/逾期 {{ stats.unpaid_count }} 张</small></div>
+    <div class="de-kpi"><span>缴费率</span><strong>{{ stats.payment_rate }}%</strong><small>已缴 {{ stats.paid_count }} 张</small></div>
+    <div class="de-kpi"><span>用电预警宿舍</span><strong>{{ stats.warning_bills|length }} 间</strong><small>超过预警值</small></div>
+    <div class="de-kpi"><span>电费余额合计</span><strong>¥{{ stats.total_balance|floatformat:2 }}</strong><small>{{ stats.total_rooms }} 间宿舍</small></div>
+    <div class="de-kpi"><span>待处理报修</span><strong>{{ stats.repair_pending }} 单</strong><small>{{ stats.total_students }} 名在住学生</small></div>
+  </div>
+</div>
+<div class="dashboard row">
+  {% for c in columns %}
+  <div class="{{ c.0 }} column">
+    {% for widget in c.1 %}
+      {{ widget.widget|safe }}
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+<input type='hidden' id='_portal_key' value='{{ portal_key }}' />
+{% endblock %}

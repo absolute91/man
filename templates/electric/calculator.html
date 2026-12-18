@@ -1,0 +1,144 @@
+{% extends 'base_public.html' %}
+{% block title %}节能计算器 · {{ brand.short|default:"明理电务" }}{% endblock %}
+
+{% block content %}
+<section class="hero hero-compact">
+  <div class="hero-top">
+    <div>
+      <div class="eyebrow">明理学院 · 宿舍用电服务</div>
+      <h1>节能计算器</h1>
+      <p>选择电价方案并输入月用电量，自动测算阶梯电价与每档电费，帮助同学算清每一度电。</p>
+    </div>
+    <div class="profile-badges">
+      <span class="badge-chip">阶梯电价</span>
+      <span class="badge-chip">即时测算</span>
+    </div>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>🧮 电费测算</h2>
+      <span class="more">按现行电价方案</span>
+    </div>
+    <form method="get" action="{% url 'public_calculator' %}" class="calc-form">
+      <div class="field">
+        <label for="rule-select">电价方案</label>
+        <select id="rule-select" name="rule">
+          {% for r in rules %}
+          <option value="{{ r.pk }}" {% if selected_rule and r.pk == selected_rule.pk %}selected{% endif %}>{{ r.rule_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="usage-input">月用电量（度）</label>
+        <input id="usage-input" type="number" name="usage" step="0.01" min="0" value="{{ usage_raw }}" placeholder="例如：145">
+      </div>
+      <button class="btn btn-primary" type="submit">开始测算</button>
+    </form>
+    <div class="chips" style="margin-top:14px;">
+      <span class="muted small">快捷试算：</span>
+      {% if selected_rule %}
+      <a class="chip" href="{% url 'public_calculator' %}?rule={{ selected_rule.pk }}&usage=80">80 度</a>
+      <a class="chip" href="{% url 'public_calculator' %}?rule={{ selected_rule.pk }}&usage=120">120 度</a>
+      <a class="chip" href="{% url 'public_calculator' %}?rule={{ selected_rule.pk }}&usage=180">180 度</a>
+      <a class="chip" href="{% url 'public_calculator' %}?rule={{ selected_rule.pk }}&usage=250">250 度</a>
+      {% endif %}
+    </div>
+    {% if error %}<div class="alert alert-error" style="margin-top:14px;">{{ error }}</div>{% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>💡 测算结果</h2>
+      {% if selected_rule %}<span class="more">{{ selected_rule.rule_name }}</span>{% endif %}
+    </div>
+    {% if breakdown %}
+    <div class="kpi-grid" style="margin-top:0;">
+      <div class="kpi-card">
+        <div class="kpi-label">预计电费</div>
+        <div class="kpi-value">¥{{ breakdown.total|floatformat:2 }}</div>
+        <div class="kpi-sub">{{ breakdown.usage|floatformat:2 }} 度</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">平均电价</div>
+        <div class="kpi-value">¥{{ breakdown.avg_price|floatformat:2 }}</div>
+        <div class="kpi-sub">元/度</div>
+      </div>
+    </div>
+    <div class="table-wrap" style="margin-top:14px;">
+      <table class="de-table">
+        <thead><tr><th>档位</th><th>阶梯区间</th><th>电量</th><th>单价</th><th>金额</th></tr></thead>
+        <tbody>
+          {% for row in breakdown.rows %}
+          <tr>
+            <td>{{ row.label }}</td>
+            <td>{{ row.range }}</td>
+            <td>{{ row.usage|floatformat:2 }} 度</td>
+            <td>¥{{ row.price|floatformat:2 }}</td>
+            <td>¥{{ row.amount|floatformat:2 }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="2">合计</td>
+            <td>{{ breakdown.usage|floatformat:2 }} 度</td>
+            <td>—</td>
+            <td><strong>¥{{ breakdown.total|floatformat:2 }}</strong></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    {% if selected_rule.description %}<p class="muted small" style="margin-top:10px;">{{ selected_rule.description }}</p>{% endif %}
+    {% else %}
+    <div class="empty">输入月用电量后，这里会显示各档位电量、单价和总电费。</div>
+    {% endif %}
+  </section>
+</div>
+
+<div class="grid-2 equal">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>📋 现行电价方案一览</h2>
+      <span class="more">由后勤保障处制定</span>
+    </div>
+    {% if rules %}
+    <div class="table-wrap">
+      <table class="de-table">
+        <thead>
+          <tr><th>方案名称</th><th>第一档</th><th>第二档</th><th>第三档</th><th>生效日期</th></tr>
+        </thead>
+        <tbody>
+          {% for r in rules %}
+          <tr>
+            <td>{{ r.rule_name }}</td>
+            <td>{{ r.tier1_limit|floatformat:0 }} 度内 ¥{{ r.unit_price|floatformat:2 }}</td>
+            <td>{{ r.tier1_limit|floatformat:0 }}–{{ r.tier2_limit|floatformat:0 }} 度 ¥{{ r.tier2_price|floatformat:2 }}</td>
+            <td>超过 {{ r.tier2_limit|floatformat:0 }} 度 ¥{{ r.tier3_price|floatformat:2 }}</td>
+            <td>{{ r.effective_date|date:"Y-m-d" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">暂无电价方案</div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>🌿 节能小贴士</h2>
+    </div>
+    <ul class="tips-list">
+      <li>空调制冷设为 26℃ 左右，避免频繁开关。</li>
+      <li>离开宿舍时关闭插线板电源，减少待机能耗。</li>
+      <li>合理安排大功率电器使用时间，避开用电高峰。</li>
+      <li>发现线路老化、插座发热等问题及时在线报修。</li>
+    </ul>
+    <p style="margin-top:14px;"><a href="{% url 'public_repair' %}">去在线报修 →</a> · <a href="{% url 'public_query' %}">查询我的电费 →</a></p>
+  </section>
+</div>
+{% endblock %}

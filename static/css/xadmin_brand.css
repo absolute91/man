@@ -1,0 +1,60 @@
+/* 明理电务后台品牌主题：深青绿主色 + 琥珀点缀 */
+body { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", Arial, sans-serif; background: #f3f7f6; }
+
+#top-nav.navbar-inverse {
+  background: linear-gradient(135deg, #0b4f4a 0%, #0f766e 55%, #0e7490 100%);
+  border-color: transparent;
+  box-shadow: 0 4px 14px rgba(15, 118, 110, .22);
+}
+#top-nav .navbar-brand { color: #fff !important; font-weight: 700; letter-spacing: 1px; }
+#top-nav .navbar-brand::before { content: "⚡ "; }
+#top-nav .nav > li > a { color: #d9f5f0; }
+#top-nav .nav > li > a:hover, #top-nav .nav > li.open > a { background: rgba(255, 255, 255, .13); color: #fff; }
+#top-nav .navbar-collapse { border-color: rgba(255, 255, 255, .12); }
+
+#left-side { background: #f0f8f7; border-right: 1px solid #dbe7e5; min-height: 100vh; }
+#left-side a { color: #134e4a; }
+#left-side .nav-pills > li > a, #left-side .nav-list > li > a { border-radius: 8px; margin-bottom: 2px; }
+#left-side .nav-pills > li.active > a, #left-side .nav-list > li.active > a,
+#left-side .nav-pills > li > a:hover, #left-side .nav-list > li > a:hover {
+  background: #0f766e; color: #fff;
+}
+#left-side .nav-header { color: #0f766e; font-weight: 700; letter-spacing: 1px; }
+
+.content-navbar { background: #fff; border-color: #e2e8f0; }
+.content-navbar .navbar-brand { color: #123c38; font-weight: 700; }
+
+a { color: #0f766e; }
+a:hover { color: #115e59; }
+.btn-primary { background-color: #0f766e; border-color: #0f766e; }
+.btn-primary:hover, .btn-primary:focus { background-color: #115e59; border-color: #115e59; }
+.btn-info { background-color: #0e7490; border-color: #0e7490; }
+.nav-tabs > li.active > a, .nav-tabs > li.active > a:hover { color: #0f766e; }
+.nav-tabs > li.active > a { border-top: 2px solid #0f766e; }
+.pagination > .active > a, .pagination > .active > span { background: #0f766e; border-color: #0f766e; }
+.table thead th { background: #e6f4f1; color: #115e59; }
+.panel, .box { border-radius: 12px; }
+#footer { color: #64748b; }
+
+/* 后台首页统计卡片 */
+.de-admin-dashboard { margin-bottom: 18px; }
+.de-admin-hero {
+  display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 20px 24px; border-radius: 16px; color: #fff; margin-bottom: 14px;
+  background: radial-gradient(circle at 88% 12%, rgba(245, 158, 11, .32), transparent 34%),
+              linear-gradient(135deg, #0b4f4a 0%, #0f766e 55%, #0e7490 100%);
+  box-shadow: 0 10px 26px rgba(15, 118, 110, .2);
+}
+.de-admin-hero h2 { margin: 0 0 4px; font-size: 21px; color: #fff; }
+.de-admin-hero p { margin: 0; color: #c7f3ec; font-size: 13px; }
+.de-admin-actions .btn { border-radius: 999px; }
+.de-admin-actions .btn-default { color: #134e4a; }
+.de-admin-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.de-kpi {
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, .04);
+  display: flex; flex-direction: column; gap: 3px;
+}
+.de-kpi span { color: #64748b; font-size: 12px; }
+.de-kpi strong { color: #0f766e; font-size: 21px; font-weight: 700; }
+.de-kpi small { color: #94a3b8; font-size: 11px; }

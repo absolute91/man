@@ -1,0 +1,76 @@
+{% extends 'base_public.html' %}
+{% block title %}在线报修 · {{ brand.short|default:"明理电务" }}{% endblock %}
+
+{% block content %}
+<section class="hero hero-compact">
+  <div class="hero-top">
+    <div>
+      <div class="eyebrow">明理学院宿舍用电服务</div>
+      <h1>在线报修</h1>
+      <p>填写宿舍与故障信息，系统会自动把工单分配给对应楼栋的宿管员。</p>
+    </div>
+    <div class="profile-badges">
+      <span class="badge-chip">快速响应</span>
+      <span class="badge-chip">工单跟踪</span>
+    </div>
+  </div>
+</section>
+
+<div class="service-layout">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>🛠️ 提交报修工单</h2>
+      <span class="more">带 * 为必填项</span>
+    </div>
+    <form method="post" action="{% url 'public_repair' %}" class="stack-form">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div class="alert alert-error">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="field">
+        <label for="{{ form.room.id_for_label }}">{{ form.room.label }} *</label>
+        {{ form.room }}
+        {% if form.room.errors %}<div class="field-error">{{ form.room.errors }}</div>{% endif %}
+      </div>
+
+      <div class="field">
+        <label for="{{ form.reporter.id_for_label }}">{{ form.reporter.label }} *</label>
+        {{ form.reporter }}
+        {% if form.reporter.errors %}<div class="field-error">{{ form.reporter.errors }}</div>{% endif %}
+        <div class="field-hint">请选择属于所选宿舍的在住学生。</div>
+      </div>
+
+      <div class="field">
+        <label for="{{ form.fault_type.id_for_label }}">{{ form.fault_type.label }} *</label>
+        {{ form.fault_type }}
+        {% if form.fault_type.errors %}<div class="field-error">{{ form.fault_type.errors }}</div>{% endif %}
+      </div>
+
+      <div class="field">
+        <label for="{{ form.description.id_for_label }}">{{ form.description.label }} *</label>
+        {{ form.description }}
+        {% if form.description.errors %}<div class="field-error">{{ form.description.errors }}</div>{% endif %}
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">提交报修</button>
+        <a class="btn btn-outline" href="{% url 'public_index' %}">返回首页</a>
+      </div>
+    </form>
+  </section>
+
+  <aside class="panel">
+    <div class="panel-head">
+      <h2>📌 报修须知</h2>
+    </div>
+    <ul class="tips-list">
+      <li>请如实选择报修宿舍和报修学生，系统会自动校验学生是否住在该宿舍。</li>
+      <li>故障类型包括电路故障、灯具损坏、插座损坏、空调故障、电表故障等。</li>
+      <li>提交成功后会自动生成报修单号，并跳转到宿舍用电画像查看进度。</li>
+      <li>紧急情况请同时联系本楼宿管员，避免发生安全隐患。</li>
+    </ul>
+    <p class="muted small" style="margin-top:14px;">需要查看历史记录？<a href="{% url 'public_query' %}">查询宿舍账单</a>后进入宿舍用电画像。</p>
+  </aside>
+</div>
+{% endblock %}

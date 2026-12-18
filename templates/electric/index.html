@@ -1,0 +1,165 @@
+{% extends 'base_public.html' %}
+{% block title %}{{ brand.name }} · 首页{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>{{ brand.name }}</h1>
+  <p>{{ brand.slogan }} · 当前统计周期：{% if latest_cycle %}{{ latest_cycle }}{% else %}暂无账单{% endif %}</p>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="{% url 'public_query' %}">查询电费账单</a>
+    <a class="btn btn-ghost" href="{% url 'public_board' %}">查看数据大屏</a>
+    <a class="btn btn-ghost" href="{% url 'public_calculator' %}">节能计算器</a>
+    <a class="btn btn-ghost" href="/xadmin/">进入后台管理</a>
+  </div>
+</section>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">本月用电量</div>
+    <div class="kpi-value">{{ total_usage|floatformat:1 }}<small> 度</small></div>
+    <div class="kpi-sub">{{ latest_cycle|default:"暂无数据" }} · {{ bill_count }} 张账单</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">本月应缴电费</div>
+    <div class="kpi-value">¥{{ total_amount|floatformat:2 }}</div>
+    <div class="kpi-sub">已缴 {{ paid_count }} 张 · 未缴/逾期 {{ unpaid_count }} 张</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">缴费率</div>
+    <div class="kpi-value">{{ payment_rate }}%</div>
+    <div class="kpi-sub">已缴 {{ paid_count }} / 共 {{ bill_count }} 张</div>
+  </div>
+  <div class="kpi-card warn">
+    <div class="kpi-label">用电预警宿舍</div>
+    <div class="kpi-value">{{ warning_bills|length }}<small> 间</small></div>
+    <div class="kpi-sub">超过宿舍用电预警值</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">电费账户余额合计</div>
+    <div class="kpi-value">¥{{ total_balance|floatformat:2 }}</div>
+    <div class="kpi-sub">覆盖 {{ total_rooms }} 间宿舍 · {{ total_students }} 名在住学生</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">待处理报修</div>
+    <div class="kpi-value">{{ repair_pending }}<small> 单</small></div>
+    <div class="kpi-sub">维修工单跟踪中</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>📢 通知公告</h2>
+      <span class="more">{{ brand.school }}</span>
+    </div>
+    {% if notices %}
+    <ul class="notice-list">
+      {% for n in notices %}
+      <li>
+        <div class="notice-title">{{ n.title }}{% if n.is_top %}<span class="badge-top">置顶</span>{% endif %}</div>
+        <div class="notice-meta">{{ n.manager }} · {{ n.i_time|date:"Y-m-d H:i" }}</div>
+        <div class="notice-body">{{ n.contents|truncatechars:72 }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty">暂无通知公告</div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>⚡ 本月用电排行</h2>
+      <span class="more">单位：度</span>
+    </div>
+    {% if top_usage %}
+      {% for item in top_usage %}
+      <div class="bar-row">
+        <div class="bar-label">
+          <span><a href="{% url 'room_profile' item.room.room_no %}">{{ item.room.room_no }}</a> · {{ item.room.building.building_name }}</span>
+          <span>{{ item.usage|floatformat:1 }} 度 / ¥{{ item.amount|floatformat:2 }}</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width: {{ item.percent|floatformat:0 }}%"></div></div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty">暂无用电数据</div>
+    {% endif %}
+  </section>
+</div>
+
+<div class="grid-2 equal">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>🏢 各公寓楼用电概览</h2>
+    </div>
+    {% if building_stats %}
+    <div class="table-wrap">
+      <table class="de-table">
+        <thead><tr><th>公寓楼</th><th>用电量（度）</th><th>应缴金额</th><th>缴费情况</th></tr></thead>
+        <tbody>
+        {% for b in building_stats %}
+          <tr>
+            <td>{{ b.building.building_name }}</td>
+            <td>{{ b.usage|floatformat:1 }}</td>
+            <td>¥{{ b.amount|floatformat:2 }}</td>
+            <td>{{ b.paid_count }} / {{ b.bill_count }} 已缴</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">暂无楼栋数据</div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>🧾 待缴费账单</h2>
+      <a class="more" href="{% url 'public_query' %}">去查询 →</a>
+    </div>
+    {% if unpaid_bills %}
+    <div class="table-wrap">
+      <table class="de-table">
+        <thead><tr><th>宿舍</th><th>周期</th><th>金额</th><th>状态</th></tr></thead>
+        <tbody>
+        {% for b in unpaid_bills %}
+          <tr>
+            <td><a href="{% url 'public_query' %}?q={{ b.room.room_no }}">{{ b.room.room_no }}</a></td>
+            <td>{{ b.cycle }}</td>
+            <td>¥{{ b.amount|floatformat:2 }}</td>
+            <td>
+              {% if b.status == '逾期' %}<span class="tag tag-red">逾期</span>
+              {% else %}<span class="tag tag-amber">未缴费</span>{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">本期账单已全部缴清 🎉</div>
+    {% endif %}
+  </section>
+</div>
+
+<section class="query-box">
+  <div class="panel-head">
+    <h2>🔍 快速查询电费</h2>
+    <span class="more">支持宿舍号 / 学号 / 姓名 / 账单号</span>
+  </div>
+  <form class="query-form" method="get" action="{% url 'public_query' %}">
+    <input type="text" name="q" placeholder="例如：101、20240101、B2026120101" value="">
+    <button type="submit">查询</button>
+  </form>
+  {% if quick_rooms %}
+  <div class="chips">
+    <span class="muted small">快速查看：</span>
+    {% for r in quick_rooms %}
+    <a class="chip" href="{% url 'room_profile' r.room_no %}">{{ r.room_no }} · {{ r.building.building_name }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

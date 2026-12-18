@@ -1,0 +1,236 @@
+{% extends 'base_public.html' %}
+{% block title %}{{ room.room_no }} 用电画像 · {{ brand.short|default:"明理电务" }}{% endblock %}
+
+{% block content %}
+<section class="hero hero-compact">
+  <div class="hero-top">
+    <div>
+      <div class="eyebrow">宿舍用电画像 · {{ brand.school|default:"明理学院后勤保障处" }}</div>
+      <h1>{{ room.building.building_name }} {{ room.room_no }}</h1>
+      <p>{{ room.building.campus }} · {{ room.building.building_type }} · {{ room.floor }}F · 电表 {{ room.meter_no }}</p>
+    </div>
+    <div class="profile-badges">
+      <span class="badge-chip">{{ room.capacity }} 人间</span>
+      <span class="badge-chip">预警值 {{ room.warning_threshold|floatformat:0 }} 度</span>
+      {% if balance_low %}<span class="badge-chip badge-warn">余额偏低</span>{% endif %}
+    </div>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="{% url 'public_query' %}?q={{ room.room_no|urlencode }}">查询账单明细</a>
+    <a class="btn btn-ghost" href="{% url 'public_repair' %}?room={{ room.id }}">在线报修</a>
+    <a class="btn btn-ghost" href="{% url 'public_board' %}">返回数据大屏</a>
+  </div>
+</section>
+
+<div class="kpi-grid">
+  <div class="kpi-card {% if balance_low %}warn{% endif %}">
+    <div class="kpi-label">账户余额</div>
+    <div class="kpi-value">¥{{ room.balance|floatformat:2 }}</div>
+    <div class="kpi-sub">{% if balance_low %}余额低于 50 元，建议及时充值{% else %}余额充足{% endif %}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">最近月度用电</div>
+    <div class="kpi-value">{% if latest_bill %}{{ latest_bill.usage|floatformat:1 }}<small> 度</small>{% else %}--{% endif %}</div>
+    <div class="kpi-sub">{{ latest_bill.cycle|default:"暂无账单" }}{% if latest_bill %}{% if latest_bill.usage > room.warning_threshold %} · 超出预警{% endif %}{% endif %}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">最近应缴电费</div>
+    <div class="kpi-value">{% if latest_bill %}¥{{ latest_bill.amount|floatformat:2 }}{% else %}--{% endif %}</div>
+    <div class="kpi-sub">{% if latest_bill %}{{ latest_bill.status }} · 截止 {{ latest_bill.due_date|date:"Y-m-d" }}{% else %}暂无账单{% endif %}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">在住成员</div>
+    <div class="kpi-value">{{ students|length }}<small> 人</small></div>
+    <div class="kpi-sub">{{ room.building.building_name }} · {{ room.building.campus }}</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>📈 近 8 期用电趋势</h2>
+      <span class="more">单位：度</span>
+    </div>
+    {% if trend %}
+    <div class="trend-chart">
+      {% for item in trend %}
+      <div class="trend-col">
+        <div class="trend-value">{{ item.bill.usage|floatformat:0 }}</div>
+        <div class="trend-track">
+          <div class="trend-fill {% if item.over %}over{% endif %}" style="height: {{ item.percent }}%;"></div>
+        </div>
+        <div class="trend-label">{{ item.bill.cycle }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="muted small">已统计 {{ trend|length }} 期，其中超出预警 {{ over_count }} 期。</p>
+    {% else %}
+    <div class="empty">暂无历史用电数据</div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>🪜 最近一期阶梯电价明细</h2>
+      {% if latest_bill %}<span class="more">{{ latest_bill.price_rule.rule_name }}</span>{% endif %}
+    </div>
+    {% if latest_bill and tier %}
+    <div class="table-wrap">
+      <table class="de-table">
+        <thead>
+          <tr><th>档位</th><th>阶梯区间</th><th>用电量</th><th>单价</th><th>金额</th></tr>
+        </thead>
+        <tbody>
+          {% for row in tier.rows %}
+          <tr>
+            <td>{{ row.label }}</td>
+            <td>{{ row.range }}</td>
+            <td>{{ row.usage|floatformat:2 }} 度</td>
+            <td>¥{{ row.price|floatformat:2 }}</td>
+            <td>¥{{ row.amount|floatformat:2 }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="2">合计</td>
+            <td>{{ tier.usage|floatformat:2 }} 度</td>
+            <td>均价 ¥{{ tier.avg_price|floatformat:2 }}</td>
+            <td><strong>¥{{ tier.total|floatformat:2 }}</strong></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">暂无账单，无法拆解阶梯电价</div>
+    {% endif %}
+  </section>
+</div>
+
+<div class="grid-2 equal">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>👥 住宿成员</h2>
+      <span class="more">{{ students|length }} 人</span>
+    </div>
+    {% if students %}
+    <ul class="member-list">
+      {% for s in students %}
+      <li>
+        <div><strong>{{ s.name }}</strong> <span class="muted">{{ s.student_no }}</span></div>
+        <div class="muted small">{{ s.major|default:"—" }} · {{ s.phone|default:"未留电话" }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty">暂无在住学生信息</div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>💡 个性化节能建议</h2>
+      <span class="more">{{ brand.school }}</span>
+    </div>
+    <ul class="tips-list">
+      {% for tip in tips %}<li>{{ tip }}</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+
+<div class="grid-2 equal">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>💳 最近充值记录</h2>
+      <span class="more">近 5 条</span>
+    </div>
+    {% if recharges %}
+    <div class="table-wrap">
+      <table class="de-table">
+        <thead><tr><th>时间</th><th>金额</th><th>方式</th><th>经办人</th></tr></thead>
+        <tbody>
+          {% for rc in recharges %}
+          <tr>
+            <td>{{ rc.pay_time|date:"Y-m-d H:i" }}</td>
+            <td>¥{{ rc.amount|floatformat:2 }}</td>
+            <td>{{ rc.method }}</td>
+            <td>{{ rc.operator.staff_name }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">暂无充值记录</div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>🛠️ 最近报修记录</h2>
+      <a class="more" href="{% url 'public_repair' %}?room={{ room.id }}">去报修 →</a>
+    </div>
+    {% if repairs %}
+    <div class="table-wrap">
+      <table class="de-table">
+        <thead><tr><th>报修时间</th><th>故障类型</th><th>状态</th><th>负责人</th></tr></thead>
+        <tbody>
+          {% for rep in repairs %}
+          <tr>
+            <td>{{ rep.report_time|date:"Y-m-d H:i" }}</td>
+            <td>{{ rep.fault_type }}</td>
+            <td>
+              {% if rep.status == '已完成' %}<span class="tag tag-green">已完成</span>
+              {% elif rep.status == '维修中' %}<span class="tag tag-amber">维修中</span>
+              {% else %}<span class="tag tag-red">待派单</span>{% endif %}
+            </td>
+            <td>{{ rep.manager.staff_name }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">暂无报修记录</div>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel" style="margin-top:18px;">
+  <div class="panel-head">
+    <h2>🧾 历史账单</h2>
+    <span class="more">共 {{ bills|length }} 条</span>
+  </div>
+  {% if bills %}
+  <div class="table-wrap">
+    <table class="de-table">
+      <thead>
+        <tr><th>账单编号</th><th>计费周期</th><th>上月读数</th><th>本月读数</th><th>用电量</th><th>应缴金额</th><th>缴费状态</th><th>截止日期</th></tr>
+      </thead>
+      <tbody>
+        {% for b in bills %}
+        <tr>
+          <td>{{ b.bill_no }}</td>
+          <td>{{ b.cycle }}</td>
+          <td>{{ b.last_reading|floatformat:2 }}</td>
+          <td>{{ b.current_reading|floatformat:2 }}</td>
+          <td>{{ b.usage|floatformat:2 }} 度</td>
+          <td><strong>¥{{ b.amount|floatformat:2 }}</strong></td>
+          <td>
+            {% if b.status == '已缴费' %}<span class="tag tag-green">已缴费</span>
+            {% elif b.status == '逾期' %}<span class="tag tag-red">逾期</span>
+            {% else %}<span class="tag tag-amber">未缴费</span>{% endif %}
+          </td>
+          <td>{{ b.due_date|date:"Y-m-d" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">暂无账单记录</div>
+  {% endif %}
+</section>
+
+<p style="margin-top:16px;"><a href="{% url 'public_query' %}?q={{ room.room_no|urlencode }}">← 返回电费查询</a></p>
+{% endblock %}

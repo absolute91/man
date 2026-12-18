@@ -1,0 +1,152 @@
+{% extends 'base_public.html' %}
+{% block title %}电费查询 · {{ brand.short|default:"明理电务" }}{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>电费查询</h1>
+  <p>输入宿舍号、学号、姓名、电表号或账单号，即可查看宿舍余额、用电明细与缴费状态。</p>
+</section>
+
+<section class="query-box">
+  <form class="query-form" method="get" action="{% url 'public_query' %}">
+    <input type="text" name="q" value="{{ q }}" placeholder="例如：101 / 20240101 / 张三 / B2026120101">
+    <button type="submit">查询</button>
+    <a class="btn btn-outline" href="{% url 'public_query' %}">重置</a>
+  </form>
+  <div class="query-hint">提示：宿舍号支持模糊匹配，如输入“1号”可查询本楼全部宿舍账单。</div>
+</section>
+
+{% if q %}
+  {% if rooms %}
+  <section class="panel" style="margin-top:18px;">
+    <div class="panel-head">
+      <h2>🏠 匹配到的宿舍</h2>
+      <span class="more">{{ rooms|length }} 间</span>
+    </div>
+    <div class="room-cards">
+      {% for r in rooms %}
+      <div class="room-card">
+        {% if r.photo %}<img src="{{ r.photo.url }}" alt="{{ r.room_no }}宿舍照片">{% endif %}
+        <div>
+          <div class="room-name"><a href="{% url 'room_profile' r.room_no %}">{{ r.room_no }}</a></div>
+          <div class="room-meta">{{ r.building.building_name }} · {{ r.building.campus }} · {{ r.building.building_type }}</div>
+          <div class="room-meta">电表：{{ r.meter_no }} · 楼层：{{ r.floor }}F</div>
+          <div class="room-balance">余额：<strong>¥{{ r.balance|floatformat:2 }}</strong> · 预警值：{{ r.warning_threshold|floatformat:0 }} 度</div>
+          <div class="room-links"><a href="{% url 'room_profile' r.room_no %}">查看用电画像 →</a></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="panel" style="margin-top:18px;">
+    <div class="panel-head">
+      <h2>🧾 账单明细</h2>
+      <span class="more">共 {{ bills|length }} 条</span>
+    </div>
+    {% if bills %}
+    <div class="table-wrap">
+      <table class="de-table">
+        <thead>
+          <tr>
+            <th>账单编号</th><th>宿舍</th><th>周期</th><th>上月读数</th><th>本月读数</th>
+            <th>用电量</th><th>应缴金额</th><th>缴费状态</th><th>截止日期</th><th>缴费记录</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for b in bills %}
+          <tr>
+            <td>{{ b.bill_no }}</td>
+            <td><a href="{% url 'room_profile' b.room.room_no %}">{{ b.room.room_no }}</a><br><small class="muted">{{ b.room.building.building_name }}</small></td>
+            <td>{{ b.cycle }}</td>
+            <td>{{ b.last_reading|floatformat:2 }}</td>
+            <td>{{ b.current_reading|floatformat:2 }}</td>
+            <td>{{ b.usage|floatformat:2 }} 度</td>
+            <td><strong>¥{{ b.amount|floatformat:2 }}</strong></td>
+            <td>
+              {% if b.status == '已缴费' %}<span class="tag tag-green">已缴费</span>
+              {% elif b.status == '逾期' %}<span class="tag tag-red">逾期</span>
+              {% else %}<span class="tag tag-amber">未缴费</span>{% endif %}
+            </td>
+            <td>{{ b.due_date|date:"Y-m-d" }}</td>
+            <td>
+              {% for p in b.paymentrecord_set.all %}
+                <div class="muted">{{ p.pay_time|date:"m-d H:i" }} · {{ p.amount }} 元 · {{ p.method }}</div>
+              {% empty %}<span class="muted">—</span>{% endfor %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">未查询到相关账单，请检查输入信息。</div>
+    {% endif %}
+  </section>
+{% else %}
+  <section class="panel" style="margin-top:18px;">
+    <div class="empty">输入关键词开始查询。也可以先看看首页的“待缴费账单”和“本月用电排行”。</div>
+    {% if quick_rooms %}
+    <div class="chips" style="justify-content:center;">
+      {% for r in quick_rooms %}
+      <a class="chip" href="{% url 'room_profile' r.room_no %}">{{ r.room_no }} · {{ r.building.building_name }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+{% endif %}
+
+<div id="recent-queries-wrap" class="query-box" style="display:none; margin-top:12px;">
+  <div class="panel-head">
+    <h2>🕘 最近查询</h2>
+    <button type="button" id="clear-recent" class="btn btn-outline">清除记录</button>
+  </div>
+  <div id="recent-queries" class="chips"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var KEY = 'dorm_recent_queries_v1';
+  var wrap = document.getElementById('recent-queries-wrap');
+  var box = document.getElementById('recent-queries');
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; }
+  }
+  function save(list) {
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function render() {
+    if (!wrap || !box) return;
+    var list = load();
+    if (!list.length) { wrap.style.display = 'none'; return; }
+    wrap.style.display = 'block';
+    box.innerHTML = '';
+    list.forEach(function (q) {
+      var a = document.createElement('a');
+      a.className = 'chip';
+      a.href = '{% url "public_query" %}?q=' + encodeURIComponent(q);
+      a.textContent = q;
+      box.appendChild(a);
+    });
+  }
+  var form = document.querySelector('form.query-form');
+  if (form) {
+    form.addEventListener('submit', function () {
+      var input = form.querySelector('input[name=q]');
+      var q = ((input && input.value) || '').trim();
+      if (q) {
+        var list = load().filter(function (x) { return x !== q; });
+        list.unshift(q);
+        save(list.slice(0, 6));
+      }
+    });
+  }
+  var clear = document.getElementById('clear-recent');
+  if (clear) clear.addEventListener('click', function () { save([]); render(); });
+  render();
+})();
+</script>
+{% endblock %}
